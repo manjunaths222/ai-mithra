@@ -1,9 +1,13 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { onRequest } from 'firebase-functions/v2/https'
+import { defineSecret, defineString } from 'firebase-functions/params'
 
 initializeApp()
 const db = getFirestore()
+const openAISecret = defineSecret('OPENAI_API_KEY')
+const elevenLabsSecret = defineSecret('ELEVENLABS_API_KEY')
+const openAIModel = defineString('OPENAI_MODEL', { default: 'gpt-4o-mini' })
 
 const topics = [
   'breakfast', 'fruits', 'farm animals', 'rainy days', 'family', 'colours', 'feelings', 'park',
@@ -15,7 +19,7 @@ function cors(res: Parameters<Parameters<typeof onRequest>[0]>[1]) {
   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
 }
 
-export const chat = onRequest({ cors: true, timeoutSeconds: 30 }, async (req, res) => {
+export const chat = onRequest({ cors: true, timeoutSeconds: 30, secrets: [openAISecret] }, async (req, res) => {
   cors(res)
   if (req.method === 'OPTIONS') {
     res.status(204).send('')
@@ -23,8 +27,8 @@ export const chat = onRequest({ cors: true, timeoutSeconds: 30 }, async (req, re
   }
 
   const { messages = [], childName = 'friend', age = 5, character, todayTopic = 'fruits', recentTopics = [] } = req.body ?? {}
-  const openAIKey = process.env.OPENAI_API_KEY
-  const openAIModel = process.env.OPENAI_MODEL ?? 'gpt-4o-mini'
+  const openAIKey = openAISecret.value()
+  const model = openAIModel.value()
 
   if (!openAIKey) {
     res.json({ text: `I love talking about ${todayTopic}! What do you like, ${childName}?` })
@@ -51,7 +55,7 @@ Use max 8 words per sentence. End with one simple question. Correct at most one 
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: openAIModel,
+      model,
       instructions,
       input,
       max_output_tokens: 120,
@@ -84,14 +88,14 @@ export const todayTopic = onRequest({ cors: true }, async (req, res) => {
   res.json({ topic })
 })
 
-export const elevenLabsTTS = onRequest({ cors: true, timeoutSeconds: 15 }, async (req, res) => {
+export const elevenLabsTTS = onRequest({ cors: true, timeoutSeconds: 15, secrets: [elevenLabsSecret] }, async (req, res) => {
   cors(res)
   if (req.method === 'OPTIONS') {
     res.status(204).send('')
     return
   }
 
-  const apiKey = process.env.ELEVENLABS_API_KEY
+  const apiKey = elevenLabsSecret.value()
   const { text, voiceId } = req.body ?? {}
 
   if (!apiKey || !text || !voiceId) {
