@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { onRequest } from 'firebase-functions/v2/https'
@@ -24,28 +23,53 @@ export const chat = onRequest({ cors: true, timeoutSeconds: 30 }, async (req, re
   }
 
   const { messages = [], childName = 'friend', age = 5, character, todayTopic = 'fruits', recentTopics = [] } = req.body ?? {}
-  const anthropicKey = process.env.ANTHROPIC_API_KEY
+  const openAIKey = process.env.OPENAI_API_KEY
+  const openAIModel = process.env.OPENAI_MODEL ?? 'gpt-4o-mini'
 
-  if (!anthropicKey) {
+  if (!openAIKey) {
     res.json({ text: `I love talking about ${todayTopic}! What do you like, ${childName}?` })
     return
   }
 
-  const anthropic = new Anthropic({ apiKey: anthropicKey })
-  const result = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
-    max_tokens: 90,
-    system: `You are ${character?.name ?? 'a kind buddy'}. ${character?.personality ?? ''}
+  const instructions = `You are ${character?.name ?? 'a kind buddy'}. ${character?.personality ?? ''}
 You are speaking with ${childName}, age ${age}, who is learning English.
 TODAY'S TOPIC: ${todayTopic}. Avoid recent topics: ${recentTopics.join(', ')}.
-Use max 8 words per sentence. End with one simple question. Correct at most one error implicitly. Never say wrong. Use one emoji maximum.`,
-    messages: messages
-      .filter((message: { role: string }) => message.role === 'child' || message.role === 'buddy')
-      .slice(-8)
-      .map((message: { role: string; content: string }) => ({ role: message.role === 'buddy' ? 'assistant' : 'user', content: message.content }))
+Use max 8 words per sentence. End with one simple question. Correct at most one error implicitly. Never say wrong. Use one emoji maximum.`
+
+  const input = messages
+    .filter((message: { role: string }) => message.role === 'child' || message.role === 'buddy')
+    .slice(-8)
+    .map((message: { role: string; content: string }) => ({
+      role: message.role === 'buddy' ? 'assistant' : 'user',
+      content: message.content
+    }))
+
+  const response = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${openAIKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: openAIModel,
+      instructions,
+      input,
+      max_output_tokens: 120,
+      temperature: 0.8
+    })
   })
 
-  const text = result.content.find((block) => block.type === 'text')?.text ?? `Tell me more about ${todayTopic}?`
+  if (!response.ok) {
+    console.error('OpenAI chat failed', response.status, await response.text())
+    res.json({ text: `I love talking about ${todayTopic}! What do you like, ${childName}?` })
+    return
+  }
+
+  const result = await response.json() as {
+    output_text?: string
+    output?: Array<{ content?: Array<{ text?: string }> }>
+  }
+  const text = result.output_text ?? result.output?.flatMap((item) => item.content ?? []).find((item) => item.text)?.text ?? `Tell me more about ${todayTopic}?`
   res.json({ text })
 })
 

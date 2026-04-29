@@ -12,7 +12,7 @@ TinyTalk AI Mithra is a voice-first PWA for children ages 3 to 6. A child picks 
 - Stars, streaks, word collection, and badges persisted locally.
 - Parent dashboard with child profile settings and divine-category toggle.
 - Optional Firebase Google sign-in when `VITE_FIREBASE_*` variables are configured.
-- Optional cloud chat and TTS endpoints via `VITE_CHAT_ENDPOINT` and `VITE_TTS_ENDPOINT`.
+- Optional OpenAI-powered cloud chat and TTS endpoints via `VITE_CHAT_ENDPOINT` and `VITE_TTS_ENDPOINT`.
 - Installable PWA with offline shell caching.
 
 ## Local development
@@ -35,6 +35,29 @@ Copy `.env.example` to `.env.local` and fill only what you need. The app works w
 ```bash
 cp .env.example .env.local
 ```
+
+Frontend Vercel variables:
+
+```bash
+VITE_CHAT_ENDPOINT=
+VITE_TTS_ENDPOINT=
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+```
+
+Firebase Functions secrets:
+
+```bash
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+ELEVENLABS_API_KEY=
+```
+
+Never expose `OPENAI_API_KEY` in a `VITE_*` variable. It belongs only in Firebase Functions or another server-side proxy.
 
 ## Deployment
 
