@@ -357,6 +357,62 @@ button:disabled {
   padding: 11px 14px;
 }
 
+.typed-fallback {
+  position: fixed;
+  left: 50%;
+  bottom: max(118px, calc(env(safe-area-inset-bottom) + 118px));
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, calc(100vw - 32px));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transform: translateX(-50%);
+}
+
+.typed-fallback label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.typed-fallback input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--ink);
+  outline: none;
+}
+
+.typed-fallback button {
+  border-radius: 999px;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--paper-strong);
+  font-weight: 900;
+}
+
+.voice-hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(176px, calc(env(safe-area-inset-bottom) + 176px));
+  z-index: 9;
+  width: min(560px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  box-shadow: var(--shadow);
+}
+
 .home-card {
   position: fixed;
   left: clamp(16px, 3vw, 34px);
@@ -673,6 +729,9 @@ button:disabled {
   .mic-console { width: calc(100vw - 24px); justify-content: space-between; }
   .confidence-meter { width: 72px; }
   .secondary-action.compact { font-size: .9rem; }
+  .typed-fallback { bottom: max(104px, calc(env(safe-area-inset-bottom) + 104px)); }
+  .typed-fallback button { padding-inline: 12px; }
+  .voice-hint { bottom: max(162px, calc(env(safe-area-inset-bottom) + 162px)); }
   .dashboard-grid,
   .reward-stats,
   .dashboard-metrics { grid-template-columns: 1fr; }

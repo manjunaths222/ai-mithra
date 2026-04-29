@@ -9,7 +9,7 @@ type SpeechRecognitionLike = {
   abort: () => void
   onresult: ((event: SpeechRecognitionEventLike) => void) | null
   onend: (() => void) | null
-  onerror: (() => void) | null
+  onerror: ((event: { error?: string }) => void) | null
 }
 
 type SpeechRecognitionEventLike = {
@@ -33,6 +33,7 @@ export function useVoiceInput(options: {
   const [confidence, setConfidence] = useState(0)
   const [transcript, setTranscript] = useState('')
   const [isSupported, setIsSupported] = useState(true)
+  const [lastError, setLastError] = useState<string | null>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const silenceRef = useRef<number | undefined>(undefined)
 
@@ -46,10 +47,12 @@ export function useVoiceInput(options: {
     const SpeechRecognition = (window as WindowWithSpeech).SpeechRecognition ?? (window as WindowWithSpeech).webkitSpeechRecognition
     if (!SpeechRecognition) {
       setIsSupported(false)
+      setLastError('Speech recognition is not supported in this browser.')
       return
     }
 
     clearSilenceTimer()
+    setLastError(null)
     const recognition = new SpeechRecognition()
     recognition.continuous = false
     recognition.interimResults = false
@@ -64,7 +67,13 @@ export function useVoiceInput(options: {
         options.onResult(text, score)
       }
     }
-    recognition.onerror = () => {
+    recognition.onerror = (event) => {
+      const error = event.error ?? 'unknown'
+      setLastError(
+        error === 'not-allowed'
+          ? 'Microphone permission was blocked. Allow microphone access and try again.'
+          : `Voice input stopped: ${error}.`
+      )
       setIsListening(false)
       clearSilenceTimer()
     }
@@ -73,8 +82,14 @@ export function useVoiceInput(options: {
       clearSilenceTimer()
     }
     recognitionRef.current = recognition
-    recognition.start()
-    setIsListening(true)
+    try {
+      recognition.start()
+      setIsListening(true)
+    } catch (error) {
+      setLastError(error instanceof Error ? error.message : 'Voice input could not start.')
+      setIsListening(false)
+      return
+    }
     silenceRef.current = window.setTimeout(() => {
       options.onSilence?.()
       recognition.stop()
@@ -93,5 +108,5 @@ export function useVoiceInput(options: {
     clearSilenceTimer()
   }, [clearSilenceTimer])
 
-  return { start, stop, isListening, confidence, transcript, isSupported }
+  return { start, stop, isListening, confidence, transcript, isSupported, lastError }
 }

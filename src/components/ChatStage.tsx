@@ -1,7 +1,7 @@
 import confetti from 'canvas-confetti'
 import { motion } from 'framer-motion'
 import { Mic, MicOff, Sparkles } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { FormEvent, useMemo, useState } from 'react'
 import { getCharacter } from '../data/characters'
 import { pickDailyTopic } from '../data/topics'
 import { extractSimpleWords } from '../lib/rewards'
@@ -29,6 +29,7 @@ export function ChatStage() {
   const [sessionTopic, setSessionTopic] = useState(topic)
   const [exchangeCount, setExchangeCount] = useState(0)
   const [status, setStatus] = useState('Tap the glowing mic and say hello.')
+  const [typedSpeech, setTypedSpeech] = useState('')
 
   const speakBuddy = async (text: string, premium = false) => {
     setIsSpeaking(true)
@@ -69,7 +70,7 @@ export function ChatStage() {
     }
   }
 
-  const { start, isListening, isSupported, confidence } = useVoiceInput({
+  const { start, isListening, isSupported, confidence, lastError } = useVoiceInput({
     onResult: handleChildSpeech,
     onSilence: () => {
       const nudge = "I'm listening! Try saying something."
@@ -89,6 +90,14 @@ export function ChatStage() {
       await speakBuddy(greeting, true)
     }
     start()
+  }
+
+  const submitTypedSpeech = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const text = typedSpeech.trim()
+    if (!text) return
+    setTypedSpeech('')
+    void handleChildSpeech(text, 1)
   }
 
   return (
@@ -129,7 +138,21 @@ export function ChatStage() {
           <Sparkles size={18} /> New chat
         </button>
       </div>
-      {!isSupported && <p className="hint">Speech recognition is not available here. Chrome or Safari on mobile works best.</p>}
+      <form className="typed-fallback" onSubmit={submitTypedSpeech}>
+        <label htmlFor="typed-speech">Voice fallback</label>
+        <input
+          id="typed-speech"
+          value={typedSpeech}
+          onChange={(event) => setTypedSpeech(event.target.value)}
+          placeholder="Type what the child said..."
+        />
+        <button type="submit">Send</button>
+      </form>
+      {(!isSupported || lastError) && (
+        <p className="hint voice-hint">
+          {lastError ?? 'Speech recognition is not available here. Chrome or Safari on mobile works best.'}
+        </p>
+      )}
     </section>
   )
 }
